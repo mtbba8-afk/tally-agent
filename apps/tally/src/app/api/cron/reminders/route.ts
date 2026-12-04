@@ -1,7 +1,5 @@
 import { runReminders, writeWeeklyDigest } from "@/lib/collect";
 
-export const runtime = "nodejs";
-
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   if (secret) {

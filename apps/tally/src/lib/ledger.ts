@@ -1,7 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { connection } from "next/server";
+import { cookies, headers } from "next/headers";
+import { env as cloudflareEnv } from "cloudflare:workers";
 import { buildSeed } from "./seed";
 import type { LedgerData } from "./types";
 
@@ -45,9 +46,86 @@ function supabaseServiceKey(): string {
   return readEnv("SUPABASE_SERVICE_ROLE_KEY");
 }
 
+type D1Prepared = {
+  bind(...values: unknown[]): D1Prepared;
+  first<T>(): Promise<T | null>;
+  run(): Promise<unknown>;
+};
+
+type D1Database = {
+  prepare(sql: string): D1Prepared;
+};
+
+let demoTableReady: Promise<void> | null = null;
+
+function demoDatabase(): D1Database | null {
+  const db = (cloudflareEnv as { DB?: D1Database }).DB;
+  if (!db || typeof db.prepare !== "function") return null;
+  return db;
+}
+
+async function demoSessionId(): Promise<string> {
+  try {
+    const headerList = await headers();
+    const fromHeader = headerList.get("x-tally-sid");
+    if (fromHeader) return fromHeader;
+    const jar = await cookies();
+    return jar.get("tally_sid")?.value || "shared";
+  } catch {
+    return "shared";
+  }
+}
+
+function ensureDemoTable(db: D1Database): Promise<void> {
+  demoTableReady ??= db
+    .prepare("CREATE TABLE IF NOT EXISTS ledger (id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+    .run()
+    .then(() => undefined);
+  return demoTableReady;
+}
+
+async function loadD1(db: D1Database): Promise<LedgerData> {
+  await ensureDemoTable(db);
+  const id = await demoSessionId();
+  const row = await db.prepare("SELECT body FROM ledger WHERE id = ?").bind(id).first<{ body: string }>();
+  if (!row?.body) {
+    const seed = buildSeed(new Date());
+    await db
+      .prepare("INSERT INTO ledger (id, body) VALUES (?, ?) ON CONFLICT(id) DO NOTHING")
+      .bind(id, JSON.stringify(seed))
+      .run();
+    const again = await db.prepare("SELECT body FROM ledger WHERE id = ?").bind(id).first<{ body: string }>();
+    return JSON.parse(again?.body ?? JSON.stringify(seed)) as LedgerData;
+  }
+  return JSON.parse(row.body) as LedgerData;
+}
+
+async function saveD1(db: D1Database, data: LedgerData): Promise<void> {
+  await ensureDemoTable(db);
+  const id = await demoSessionId();
+  await db
+    .prepare("INSERT INTO ledger (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body")
+    .bind(id, JSON.stringify(data))
+    .run();
+}
+
+export function resetDemoLedger(): Promise<void> {
+  return enqueue(async () => {
+    const seed = buildSeed(new Date());
+    const db = demoDatabase();
+    if (db) {
+      await saveD1(db, seed);
+      return;
+    }
+    if (supabaseConfigured()) throw new Error("Demo reset is only for the file or Cloudflare demo store.");
+    globalStore.__tallyMemory = seed;
+    await persistFile(seed);
+  });
+}
+
 export function viewLedger(): Promise<LedgerData> {
   return enqueue(async () => {
-    await connection();
+    await headers();
     const data = await ensureLoaded();
     return structuredClone(data);
   });
@@ -55,7 +133,7 @@ export function viewLedger(): Promise<LedgerData> {
 
 export function updateLedger(mutate: (data: LedgerData) => void): Promise<LedgerData> {
   return enqueue(async () => {
-    await connection();
+    await headers();
     const data = await ensureLoaded();
     mutate(data);
     await persist(data);
@@ -64,6 +142,8 @@ export function updateLedger(mutate: (data: LedgerData) => void): Promise<Ledger
 }
 
 async function ensureLoaded(): Promise<LedgerData> {
+  const db = demoDatabase();
+  if (db) return loadD1(db);
   if (!globalStore.__tallyMemory) globalStore.__tallyMemory = await load();
   return globalStore.__tallyMemory;
 }
@@ -74,6 +154,11 @@ async function load(): Promise<LedgerData> {
 }
 
 async function persist(data: LedgerData): Promise<void> {
+  const db = demoDatabase();
+  if (db) {
+    await saveD1(db, data);
+    return;
+  }
   if (supabaseConfigured()) {
     await persistSupabase(data);
     return;

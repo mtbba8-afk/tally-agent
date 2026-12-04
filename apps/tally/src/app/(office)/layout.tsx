@@ -2,6 +2,8 @@ import { Shell } from "@/components/shell";
 import { viewLedger } from "@/lib/ledger";
 import { currentShopId } from "@/lib/runtime";
 
+export const dynamic = "force-dynamic";
+
 export default async function OfficeLayout({ children }: { children: React.ReactNode }) {
   const data = await viewLedger();
   const shopId = await currentShopId(data);

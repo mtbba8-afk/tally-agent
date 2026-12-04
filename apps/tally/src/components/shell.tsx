@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { resetDemo } from "@/app/actions";
 import { ShopSelect } from "@/components/shop-select";
 import { formatWhen, runtimeMode } from "@/lib/runtime";
 import type { Shop } from "@/lib/types";
@@ -37,8 +38,25 @@ export function Shell({
             ))}
           </nav>
           <p className="mt-auto text-xs leading-5 text-muted">Sample shops and customers are fictional.</p>
+          {mode.store !== "supabase" ? (
+            <form action={resetDemo} className="mt-3">
+              <button type="submit" className="text-xs text-muted underline">
+                Reset demo data
+              </button>
+            </form>
+          ) : null}
         </aside>
         <div className="min-w-0 flex-1 pb-24 md:pb-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-[#efe7d8] px-4 py-2 text-sm md:px-8">
+            <p>Demo mode. No account needed. Sample shops are ready, and nothing is emailed to a real customer.</p>
+            {mode.store !== "supabase" ? (
+              <form action={resetDemo}>
+                <button type="submit" className="text-xs underline">
+                  Reset demo data
+                </button>
+              </form>
+            ) : null}
+          </div>
           <header className="flex flex-col gap-3 border-b border-line px-4 py-4 md:flex-row md:items-center md:justify-between md:px-8">
             <div>
               <p className="text-xs uppercase tracking-[0.16em] text-muted">{shop.city}</p>

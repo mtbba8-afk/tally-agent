@@ -46,6 +46,30 @@ export default async function DeskPage() {
         </Link>
       </div>
 
+      <section className="rounded-3xl border border-line bg-card p-5">
+        <h2 className="font-display text-2xl">Try the demo</h2>
+        <p className="mt-2 text-sm text-muted">No account. The sample shop, customers, and a few invoices are already loaded.</p>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+          <li>
+            <Link href="/jobs/new" className="text-accent">
+              Log a finished job
+            </Link>{" "}
+            such as &quot;Replaced capacitor, 2 hrs, unit 3B&quot;.
+          </li>
+          <li>Review the drafted invoice and approve it. Totals over {formatUsd(shop.autoSendThresholdCents)} wait for you.</li>
+          <li>Open the payment link. In mock mode the pay page records the payment on this ledger.</li>
+          <li>Move the demo clock to day 3, 7, or 14, then send the reminder that is due.</li>
+        </ol>
+        {waiting[0] ? (
+          <p className="mt-3 text-sm">
+            <Link href={`/invoices/${waiting[0].id}`} className="text-accent">
+              Or review {waiting[0].number}
+            </Link>
+            , which is already drafted and waiting.
+          </p>
+        ) : null}
+      </section>
+
       <section className="grid gap-4 sm:grid-cols-2">
         <article className="rounded-3xl border border-line bg-card p-5">
           <p className="text-sm text-muted">Outstanding</p>

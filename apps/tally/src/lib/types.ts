@@ -94,5 +94,5 @@ export type LedgerData = {
 export type RuntimeMode = {
   paypal: "mock" | "sandbox";
   ai: "gateway" | "price_book";
-  store: "file" | "supabase";
+  store: "file" | "supabase" | "d1";
 };

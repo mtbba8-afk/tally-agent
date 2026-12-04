@@ -1,7 +1,5 @@
 import { runtimeMode } from "@/lib/runtime";
 
-export const runtime = "nodejs";
-
 export function GET() {
   const mode = runtimeMode();
   return Response.json({

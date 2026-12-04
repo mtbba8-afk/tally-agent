@@ -15,7 +15,7 @@ import {
   reprice,
   runReminders,
 } from "@/lib/collect";
-import { updateLedger, viewLedger } from "@/lib/ledger";
+import { resetDemoLedger, updateLedger, viewLedger } from "@/lib/ledger";
 import { balanceCents, currentShopId } from "@/lib/runtime";
 import type { Invoice } from "@/lib/types";
 
@@ -189,8 +189,7 @@ export async function voidInvoice(formData: FormData): Promise<void> {
 
 export async function chaseNow(): Promise<void> {
   await runReminders(await origin());
-  revalidatePath("/");
-  revalidatePath("/activity");
+  revalidatePath("/", "layout");
 }
 
 export async function setDemoClock(formData: FormData): Promise<void> {
@@ -208,7 +207,15 @@ export async function setDemoClock(formData: FormData): Promise<void> {
     const extraDays = mode === "day3" ? 3 : mode === "day7" ? 7 : mode === "day14" ? 14 : 0;
     shop.simulatedNow = new Date(base.getTime() + extraDays * 86_400_000 + 60 * 60 * 1000).toISOString();
   });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+}
+
+export async function resetDemo(): Promise<void> {
+  await resetDemoLedger();
+  const jar = await cookies();
+  jar.delete("tally_shop");
+  revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function markBuyerView(invoiceId: string): Promise<void> {

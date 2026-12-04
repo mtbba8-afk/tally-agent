@@ -11,4 +11,7 @@ apps/tally/.data
 .DS_Store
 *.log
 .vercel
+.wrangler
+apps/tally/.wrangler
+apps/tally/dist
 tsconfig.tsbuildinfo

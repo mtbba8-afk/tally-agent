@@ -29,7 +29,7 @@ export function runtimeMode(): RuntimeMode {
   return {
     paypal: paypalConfigured() ? "sandbox" : "mock",
     ai: aiEnabled() ? "gateway" : "price_book",
-    store: supabaseConfigured() ? "supabase" : "file",
+    store: supabaseConfigured() ? "supabase" : process.env.TALLY_RUNTIME === "cloudflare" ? "d1" : "file",
   };
 }
 

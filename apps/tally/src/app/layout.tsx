@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: "Invoice drafts, PayPal collection, and reminders for small service shops.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${outfit.variable} ${fraunces.variable} h-full`}>
       <body className="min-h-full antialiased">{children}</body>

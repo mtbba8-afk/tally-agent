@@ -2,7 +2,9 @@
 
 **An invoicing and payment agent for small service shops that never acts without a person in the loop.**
 
-Live demo: **https://tally-tounkara.vercel.app** (sample shops and customers are fictional)
+Live demo: **https://tally.rapid-hill-9d68.workers.dev** (sample shops and customers are fictional, no account required)
+
+The previous Vercel URL, https://tally-tounkara.vercel.app, returns HTTP 402. Vercel sends `x-vercel-error: DEPLOYMENT_DISABLED` for every deployment on the Tounkara Group Hobby team, including this project and the team's other apps. Unpausing the project does not turn it back on, and a new project on that same team would be blocked the same way. The public demo above runs on the Cloudflare Workers free plan instead. PayPal stays in mock mode unless sandbox keys are set, and each browser gets its own seeded ledger.
 
 Most small HVAC, plumbing and electrical shops do their invoicing at night, after the job. Invoices go out late, reminders get forgotten, and money sits unpaid. Tally takes that work off the owner's plate, but it is built so the owner stays in charge: it drafts, it explains, and it only moves money-related steps forward under rules the owner can read.
 
@@ -54,9 +56,28 @@ npm run dev
 
 Open http://127.0.0.1:3847.
 
-To persist data in Postgres, apply `supabase/migrations/20261030230000_tally_ledger.sql` in Supabase, then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server only). Without them, Tally uses a local JSON file. Row level security is on and there is no browser policy.
+No PayPal, AI, or database keys are required. Blank values use the mock PayPal gateway, the price book, and a local JSON ledger. To try the judge path:
+
+1. Open the desk and choose Northline Mechanical. Sample customers and invoices are already there.
+2. Log a finished job, for example `Replaced capacitor, 2 hrs, unit 3B`.
+3. Review the draft. Totals over $200 wait for approval. Approve and send.
+4. Open the payment link. In mock mode, "Pay the balance" records the payment on the ledger.
+5. On the invoice, move the demo clock to day 3, 7, or 14 and send the reminder that is due. Day 7 and day 14 mention PayPal Pay Later.
+
+Reset demo data puts the sample shops back. On the public demo, that reset applies only to your browser.
+
+To persist data in Postgres, apply `supabase/migrations/20261030230000_tally_ledger.sql` in Supabase, then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server only). Without them, Tally uses a local JSON file. The public demo uses Cloudflare D1 instead of that file, because a Worker has no durable disk. Row level security is on and there is no browser policy.
 
 See `.env.example` for every variable and its fallback.
+
+The Cloudflare build is separate from `npm run dev`:
+
+```bash
+npm run build:vinext --workspace @tounkara/tally
+npm run deploy:vinext --workspace @tounkara/tally
+```
+
+Deploy needs a Cloudflare API token in the environment. Do not commit it. The Worker name is `tally`.
 
 ## Tests
 
@@ -83,7 +104,7 @@ supabase/migrations Ledger schema
 
 ## Built with
 
-Next.js, Vercel AI SDK and AI Gateway, PayPal Agent Toolkit (sandbox), Supabase. I built Tally with AI coding agents working under my direction and review.
+Next.js, the Vercel AI SDK, PayPal Agent Toolkit (sandbox), and Supabase. The public demo runs on Cloudflare Workers and D1, with the mock PayPal gateway. I built Tally with AI coding agents working under my direction and review.
 
 ## License
 

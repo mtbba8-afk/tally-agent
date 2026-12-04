@@ -1,9 +1,7 @@
-import { convertToModelMessages, type UIMessage } from "ai";
+import type { UIMessage } from "ai";
 import { answerFromBooks, askBooks } from "@/lib/agent";
 import { viewLedger } from "@/lib/ledger";
 import { aiEnabled, currentShopId, shopNow } from "@/lib/runtime";
-
-export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as { question?: string; messages?: UIMessage[] };
@@ -29,6 +27,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { convertToModelMessages } = await import("ai");
     const messages = await convertToModelMessages(body.messages ?? []);
     const result = await askBooks(messages, shopId);
     return result.toUIMessageStreamResponse();

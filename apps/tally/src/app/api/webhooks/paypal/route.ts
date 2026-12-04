@@ -3,8 +3,6 @@ import type { PayPalWebhookEvent } from "@tounkara/reconciliation";
 import { applyPayPalEvent } from "@/lib/collect";
 import { createPayPalGateway, paypalConfigured } from "@/lib/runtime";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   const raw = await request.text();
   let event: PayPalWebhookEvent;
